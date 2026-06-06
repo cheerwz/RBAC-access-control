@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>RBAC 权限管理系统 - 后台</title>
+    <link href="//unpkg.com/layui@2.13.7/dist/css/layui.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { height: 100%; }
+
+        .admin-layout { display: flex; height: 100%; }
+
+        /* 左侧边栏 */
+        .admin-sidebar {
+            width: 220px; min-width: 220px;
+            background: #2c3e50; color: #fff;
+            display: flex; flex-direction: column;
+            overflow-y: auto;
+        }
+        .sidebar-logo {
+            padding: 22px 20px; text-align: center;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            font-size: 16px; font-weight: 600;
+            letter-spacing: 1px;
+            color: #fff;
+        }
+        .sidebar-logo .icon { font-size: 22px; margin-right: 4px; }
+        .sidebar-nav { flex: 1; }
+        .sidebar-nav .layui-nav {
+            background: none;
+        }
+        .sidebar-nav .layui-nav-item > a {
+            color: rgba(255,255,255,0.8) !important;
+        }
+        .sidebar-nav .layui-nav-item.layui-this > a {
+            background: rgba(255,255,255,0.15) !important;
+            color: #fff !important;
+        }
+        .sidebar-nav .layui-nav .layui-nav-child a {
+            color: rgba(255,255,255,0.7) !important;
+            padding-left: 50px;
+        }
+        .sidebar-nav .layui-nav .layui-nav-child dd.layui-this {
+            background: rgba(255,255,255,0.1);
+        }
+
+        /* 右侧内容区 */
+        .admin-main {
+            flex: 1; display: flex; flex-direction: column;
+            background: #f0f2f5; overflow: hidden;
+        }
+
+        /* 顶部栏 */
+        .admin-header {
+            height: 56px; background: #fff;
+            display: flex; align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+            z-index: 10;
+        }
+        .breadcrumb { font-size: 14px; color: #666; }
+        .breadcrumb .sep { margin: 0 8px; color: #ccc; }
+        .breadcrumb .current { color: #333; font-weight: 500; }
+        .header-right { display: flex; align-items: center; gap: 16px; }
+        .header-right .user-info { display: flex; align-items: center; gap: 8px; }
+        .header-right .user-avatar {
+            width: 34px; height: 34px; border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: #fff; display: flex; align-items: center;
+            justify-content: center; font-size: 15px; font-weight: 600;
+        }
+        .header-right .user-name { font-size: 14px; color: #333; }
+
+        /* 内容区 */
+        .admin-content {
+            flex: 1; padding: 20px 24px; overflow-y: auto;
+        }
+
+        /* 页面区块 */
+        .page-section { display: none; }
+        .page-section.active { display: block; }
+
+        /* 统计卡片 */
+        .stat-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 24px; }
+        .stat-card {
+            background: #fff; border-radius: 10px; padding: 24px;
+            display: flex; align-items: center; gap: 18px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            cursor: pointer; transition: all 0.3s;
+        }
+        .stat-card:hover { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(0,0,0,0.1); }
+        .stat-card .card-icon {
+            width: 56px; height: 56px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 28px; color: #fff; flex-shrink: 0;
+        }
+        .stat-card .card-icon.c1 { background: linear-gradient(135deg, #667eea, #764ba2); }
+        .stat-card .card-icon.c2 { background: linear-gradient(135deg, #f093fb, #f5576c); }
+        .stat-card .card-icon.c3 { background: linear-gradient(135deg, #4facfe, #00f2fe); }
+        .stat-card .card-icon.c4 { background: linear-gradient(135deg, #43e97b, #38f9d7); }
+        .stat-card .card-info .num { font-size: 28px; font-weight: 700; color: #333; }
+        .stat-card .card-info .label { font-size: 13px; color: #999; margin-top: 4px; }
+
+        /* 表格工具栏 */
+        .toolbar { display: flex; justify-content: space-between; align-items: center;
+                   margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+
+        /* LayUI 表格容器 */
+        .table-wrap {
+            background: #fff; padding: 20px; border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+
+        /* 表单弹窗内样式 */
+        .form-wrap { padding: 10px 0; }
+        .form-wrap .layui-form-label { width: 100px; }
+        .form-wrap .layui-input-block { margin-left: 130px; }
+
+        /* 角色标签 */
+        .role-tag {
+            display: inline-block; padding: 2px 10px; border-radius: 12px;
+            font-size: 12px; margin: 1px 4px 1px 0;
+        }
+        .role-tag.admin { background: #e8eaf6; color: #5c6bc0; }
+        .role-tag.manager { background: #fff3e0; color: #ef6c00; }
+        .role-tag.editor { background: #e8f5e9; color: #388e3c; }
+        .role-tag.viewer { background: #f3e5f5; color: #7b1fa2; }
+        .role-tag.hr { background: #e1f5fe; color: #0288d1; }
+        .role-tag.finance { background: #fce4ec; color: #c62828; }
+        .role-tag.default { background: #f5f5f5; color: #666; }
+
+        /* 权限树 */
+        #perm-tree-wrap { max-height: 360px; overflow-y: auto; }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .admin-sidebar { width: 60px; min-width: 60px; }
+            .sidebar-logo { font-size: 12px; padding: 16px 4px; }
+            .sidebar-logo .logo-text { display: none; }
+            .stat-cards { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="admin-layout">
+
+    <!-- ========== 左侧边栏 ========== -->
+    <div class="admin-sidebar">
+        <div class="sidebar-logo">
+            <span class="icon">🔐</span>
+            <span class="logo-text">RBAC 管理系统</span>
+        </div>
+        <div class="sidebar-nav">
+            <ul class="layui-nav layui-nav-tree" lay-filter="side-nav">
+                <li class="layui-nav-item layui-this">
+                    <a href="javascript:;" data-page="dashboard">
+                        <i class="layui-icon layui-icon-home"></i> 仪表盘
+                    </a>
+                </li>
+                {% if 'user:page' in permissions %}
+                <li class="layui-nav-item">
+                    <a href="javascript:;" data-page="user-mgmt">
+                        <i class="layui-icon layui-icon-user"></i> 用户管理
+                    </a>
+                </li>
+                {% endif %}
+                {% if 'role:page' in permissions %}
+                <li class="layui-nav-item">
+                    <a href="javascript:;" data-page="role-mgmt">
+                        <i class="layui-icon layui-icon-auz"></i> 角色管理
+                    </a>
+                </li>
+                {% endif %}
+                <li class="layui-nav-item">
+                    <a href="javascript:;" data-page="file-mgmt">
+                        <i class="layui-icon layui-icon-file"></i> 文件资源管理
+                    </a>
+                </li>
+                {% if 'role:page' in permissions %}
+                <li class="layui-nav-item">
+                    <a href="javascript:;" data-page="perm-list">
+                        <i class="layui-icon layui-icon-list"></i> 权限列表
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+
+    <!-- ========== 右侧主体 ========== -->
+    <div class="admin-main">
+
+        <!-- 顶部栏 -->
+        <div class="admin-header">
+            <div class="breadcrumb" id="breadcrumb">
+                <span class="current">📊 仪表盘</span>
+            </div>
+            <div class="header-right">
+                <div class="user-info">
+                    <div class="user-avatar">{{ username[0].upper() }}</div>
+                    <span class="user-name">{{ username }}</span>
+                </div>
+                <a href="/logout" class="layui-btn layui-btn-sm layui-btn-danger" style="border-radius:6px;">
+                    <i class="layui-icon layui-icon-logout"></i> 退出
+                </a>
+            </div>
+        </div>
+
+        <!-- 内容区 -->
+        <div class="admin-content">
+
+            <!-- ===== 仪表盘 ===== -->
+            <div class="page-section active" id="page-dashboard">
+                <div class="stat-cards" id="stat-cards">
+                    <div class="stat-card" data-nav="user-mgmt">
+                        <div class="card-icon c1">👤</div>
+                        <div class="card-info">
+                            <div class="num" id="stat-users">-</div>
+                            <div class="label">系统用户</div>
+                        </div>
+                    </div>
+                    <div class="stat-card" data-nav="role-mgmt">
+                        <div class="card-icon c2">🔑</div>
+                        <div class="card-info">
+                            <div class="num" id="stat-roles">-</div>
+                            <div class="label">角色数量</div>
+                        </div>
+                    </div>
+                    <div class="stat-card" data-nav="file-mgmt">
+                        <div class="card-icon c3">📁</div>
+                        <div class="card-info">
+                            <div class="num" id="stat-files">-</div>
+                            <div class="label">文件资源</div>
+                        </div>
+                    </div>
+                    <div class="stat-card" data-nav="perm-list">
+                        <div class="card-icon c4">🛡️</div>
+                        <div class="card-info">
+                            <div class="num" id="stat-perms">-</div>
+                            <div class="label">权限项数</div>
+                        </div>
+                    </div>
+                </div>
+                <!-- 当前用户信息卡片 -->
+                <div class="table-wrap">
+                    <div style="font-size:16px;font-weight:600;margin-bottom:16px;">ℹ️ 当前登录信息</div>
+                    <table class="layui-table" lay-skin="line">
+                        <colgroup><col width="120"><col></colgroup>
+                        <tbody>
+                            <tr><td>用户名</td><td><strong>{{ username }}</strong></td></tr>
+                            <tr><td>角色</td>
+                                <td>
+                                    {% for role in roles %}
+                                    <span class="role-tag {{ role }}">{{ role }}</span>
+                                    {% endfor %}
+                                </td>
+                            </tr>
+                            <tr><td>权限列表</td>
+                                <td>
+                                    {% for perm in permissions %}
+                                    <span class="layui-badge layui-bg-green" style="margin-right:6px;">{{ perm }}</span>
+                                    {% endfor %}
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ===== 用户管理 ===== -->
+            <div class="page-section" id="page-user-mgmt">
+                <div class="table-wrap">
+                    <div class="toolbar">
+                        <div>
+                            {% if 'user:create' in permissions %}
+                            <button class="layui-btn layui-btn-sm" onclick="userCreate()">
+                                <i class="layui-icon layui-icon-add-1"></i> 新增用户
+                            </button>
+                            {% endif %}
+                        </div>
+                        <div class="layui-form">
+                            <input type="text" id="user-search" placeholder="搜索用户名..."
+                                   class="layui-input" style="width:200px;display:inline-block;">
+                            <button class="layui-btn layui-btn-sm layui-btn-normal" onclick="userLoadTable()">
+                                <i class="layui-icon layui-icon-search"></i> 搜索
+                            </button>
+                        </div>
+                    </div>
+                    <table id="user-table" lay-filter="user-table"></table>
+                </div>
+            </div>
+
+            <!-- ===== 角色管理 ===== -->
+            <div class="page-section" id="page-role-mgmt">
+                <div class="table-wrap">
+                    <div class="toolbar">
+                        <div>
+                            {% if 'role:assign' in permissions %}
+                            <button class="layui-btn layui-btn-sm" onclick="roleCreate()">
+                                <i class="layui-icon layui-icon-add-1"></i> 新增角色
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <table id="role-table" lay-filter="role-table"></table>
+                </div>
+            </div>
+
+            <!-- ===== 文件资源管理 ===== -->
+            <div class="page-section" id="page-file-mgmt">
+                <div class="table-wrap">
+                    <div class="toolbar">
+                        <div>
+                            <button class="layui-btn layui-btn-sm" onclick="fileCreate()">
+                                <i class="layui-icon layui-icon-add-1"></i> 新增文件
+                            </button>
+                        </div>
+                    </div>
+                    <table id="file-table" lay-filter="file-table"></table>
+                </div>
+            </div>
+
+            <!-- ===== 权限列表 ===== -->
+            <div class="page-section" id="page-perm-list">
+                <div class="table-wrap">
+                    <div style="font-size:16px;font-weight:600;margin-bottom:16px;">🛡️ 系统权限列表</div>
+                    <table id="perm-table" lay-filter="perm-table"></table>
+                </div>
+            </div>
+
+        </div><!-- /admin-content -->
+    </div><!-- /admin-main -->
+</div>
+
+<!-- ========== 弹窗模板：用户表单 ========== -->
+{% raw %}
+<script type="text/html" id="tpl-user-form">
+<div class="form-wrap">
+    <form class="layui-form" lay-filter="user-form">
+        <input type="hidden" name="id" value="{{d.id || ''}}">
+        <div class="layui-form-item">
+            <label class="layui-form-label">用户名</label>
+            <div class="layui-input-block">
+                <input type="text" name="username" value="{{d.username || ''}}"
+                       lay-verify="required" placeholder="请输入用户名" class="layui-input"
+                       {{d.id ? 'readonly' : ''}}>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">密码</label>
+            <div class="layui-input-block">
+                <input type="password" name="password" value=""
+                       placeholder="{{d.id ? '留空则不修改密码' : '请输入密码'}}" class="layui-input"
+                       {{!d.id ? 'lay-verify=required' : ''}}>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">邮箱</label>
+            <div class="layui-input-block">
+                <input type="text" name="email" value="{{d.email || ''}}"
+                       placeholder="请输入邮箱" class="layui-input">
+            </div>
+        </div>
+        {{# if(d.id) { }}
+        <div class="layui-form-item">
+            <label class="layui-form-label">状态</label>
+            <div class="layui-input-block">
+                <input type="radio" name="status" value="1" title="正常"
+                       {{d.status == 1 ? 'checked' : ''}}>
+                <input type="radio" name="status" value="0" title="禁用"
+                       {{d.status == 0 ? 'checked' : ''}}>
+            </div>
+        </div>
+        {{# } }}
+    </form>
+</div>
+</script>
+{% endraw %}
+
+<!-- ========== 弹窗模板：角色表单 ========== -->
+{% raw %}
+<script type="text/html" id="tpl-role-form">
+<div class="form-wrap">
+    <form class="layui-form" lay-filter="role-form">
+        <input type="hidden" name="id" value="{{d.id || ''}}">
+        <div class="layui-form-item">
+            <label class="layui-form-label">角色名称</label>
+            <div class="layui-input-block">
+                <input type="text" name="name" value="{{d.name || ''}}"
+                       lay-verify="required" placeholder="如：部门经理" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">角色编码</label>
+            <div class="layui-input-block">
+                <input type="text" name="code" value="{{d.code || ''}}"
+                       lay-verify="required" placeholder="如：manager"
+                       class="layui-input" {{d.id ? 'readonly' : ''}}>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">描述</label>
+            <div class="layui-input-block">
+                <input type="text" name="description" value="{{d.description || ''}}"
+                       placeholder="角色描述" class="layui-input">
+            </div>
+        </div>
+    </form>
+</div>
+</script>
+{% endraw %}
+
+<!-- ========== 弹窗模板：角色分配权限 ========== -->
+{% raw %}
+<script type="text/html" id="tpl-role-perms">
+<div class="form-wrap">
+    <div id="perm-tree-wrap">
+        <div id="perm-tree"></div>
+    </div>
+</div>
+</script>
+{% endraw %}
+
+<!-- ========== 弹窗模板：用户分配角色 ========== -->
+{% raw %}
+<script type="text/html" id="tpl-user-roles">
+<div class="form-wrap">
+    <form class="layui-form" lay-filter="user-roles-form">
+        <div id="user-roles-check" style="max-height:360px;overflow-y:auto;padding:10px 0;"></div>
+    </form>
+</div>
+</script>
+{% endraw %}
+
+<!-- ========== 弹窗模板：文件表单 ========== -->
+{% raw %}
+<script type="text/html" id="tpl-file-form">
+<div class="form-wrap">
+    <form class="layui-form" lay-filter="file-form">
+        <input type="hidden" name="id" value="{{d.id || ''}}">
+        <div class="layui-form-item">
+            <label class="layui-form-label">文件名</label>
+            <div class="layui-input-block">
+                <input type="text" name="name" value="{{d.name || ''}}"
+                       lay-verify="required" placeholder="文件名" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">文件类型</label>
+            <div class="layui-input-block">
+                <select name="file_type">
+                    <option value="pdf" {{d.file_type == 'pdf' ? 'selected' : ''}}>PDF</option>
+                    <option value="docx" {{d.file_type == 'docx' ? 'selected' : ''}}>Word (docx)</option>
+                    <option value="xlsx" {{d.file_type == 'xlsx' ? 'selected' : ''}}>Excel (xlsx)</option>
+                    <option value="pptx" {{d.file_type == 'pptx' ? 'selected' : ''}}>PPT (pptx)</option>
+                    <option value="txt" {{d.file_type == 'txt' ? 'selected' : ''}}>文本文件</option>
+                    <option value="other" {{d.file_type == 'other' ? 'selected' : ''}}>其他</option>
+                </select>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">文件大小(KB)</label>
+            <div class="layui-input-block">
+                <input type="number" name="size" value="{{d.size ? Math.round(d.size/1024) : ''}}"
+                       placeholder="文件大小(KB)" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">存储路径</label>
+            <div class="layui-input-block">
+                <input type="text" name="path" value="{{d.path || ''}}"
+                       placeholder="/files/xxx" class="layui-input">
+            </div>
+        </div>
+        <fieldset class="layui-elem-field">
+            <legend>权限控制</legend>
+            <div class="layui-form-item">
+                <label class="layui-form-label">可读角色</label>
+                <div class="layui-input-block" id="role-read-check"></div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">可写角色</label>
+                <div class="layui-input-block" id="role-write-check"></div>
+            </div>
+            <div class="layui-form-item">
+                <label class="layui-form-label">可删角色</label>
+                <div class="layui-input-block" id="role-delete-check"></div>
+            </div>
+        </fieldset>
+    </form>
+</div>
+</script>
+{% endraw %}
+
+<script src="//unpkg.com/layui@2.13.7/dist/layui.js"></script>
+<script>
+layui.use(['element', 'table', 'form', 'layer', 'tree', 'util'], function() {
+    var element = layui.element;
+    var table = layui.table;
+    var form = layui.form;
+    var layer = layui.layer;
+    var tree = layui.tree;
+    var $ = layui.$;
+
+    // 缓存数据
+    var allRoles = [];       // 全部角色
+    var currentPermIds = []; // 当前编辑角色的权限ID
+
+    // ==================== 页面切换 ====================
+    window.switchPage = function(pageName, breadcrumbText) {
+        $('.page-section').removeClass('active');
+        $('#page-' + pageName).addClass('active');
+        $('#breadcrumb .current').text(breadcrumbText || '仪表盘');
+
+        // 刷新对应页面的数据
+        if (pageName === 'dashboard') loadDashboard();
+        if (pageName === 'user-mgmt') userLoadTable();
+        if (pageName === 'role-mgmt') roleLoadTable();
+        if (pageName === 'file-mgmt') fileLoadTable();
+        if (pageName === 'perm-list') permLoadTable();
+    };
+
+    // 侧边栏点击
+    $(document).on('click', '.sidebar-nav .layui-nav-item > a', function() {
+        var page = $(this).data('page');
+        if (page) {
+            var text = $(this).text().trim();
+            switchPage(page, '📋 ' + text);
+        }
+    });
+
+    // 统计卡片点击跳转
+    $(document).on('click', '.stat-card', function() {
+        var nav = $(this).data('nav');
+        if (nav) {
+            var $link = $('.sidebar-nav a[data-page="' + nav + '"]');
+            if ($link.length) $link[0].click();
+        }
+    });
+
+    // ==================== 仪表盘 ====================
+    function loadDashboard() {
+        $.get('/api/dashboard', function(res) {
+            if (res.code === 0) {
+                $('#stat-users').text(res.data.user_count);
+                $('#stat-roles').text(res.data.role_count);
+                $('#stat-files').text(res.data.file_count);
+                $('#stat-perms').text(res.data.perm_count);
+            }
+        });
+    }
+
+    // ==================== 用户管理 ====================
+    window.userLoadTable = function() {
+        var keyword = ($('#user-search').val() || '').toLowerCase();
+        $.get('/api/users', function(res) {
+            if (res.code !== 0) { layer.msg(res.msg, {icon: 2}); return; }
+            var data = res.data;
+            if (keyword) {
+                data = data.filter(function(u) {
+                    return u.username.toLowerCase().indexOf(keyword) > -1;
+                });
+            }
+            table.render({
+                elem: '#user-table',
+                data: data,
+                cols: [[
+                    {field: 'id', title: 'ID', width: 60},
+                    {field: 'username', title: '用户名', width: 120},
+                    {field: 'email', title: '邮箱', width: 180},
+                    {field: 'roles', title: '角色', templet: function(d) {
+                        if (!d.roles || d.roles.length === 0) return '<span style="color:#999">无角色</span>';
+                        return d.roles.map(function(r) {
+                            var cls = r.code || 'default';
+                            return '<span class="role-tag ' + cls + '">' + r.name + '</span>';
+                        }).join('');
+                    }},
+                    {field: 'status', title: '状态', width: 80, templet: function(d) {
+                        return d.status === 1
+                            ? '<span class="layui-badge layui-bg-green">正常</span>'
+                            : '<span class="layui-badge layui-bg-gray">禁用</span>';
+                    }},
+                    {field: 'created_at', title: '创建时间', width: 160},
+                    {title: '操作', width: 220, templet: function(d) {
+                        var btns = '';
+                        {% if 'user:update' in permissions %}
+                        btns += '<a class="layui-btn layui-btn-xs layui-btn-normal" onclick="userEdit(' + d.id + ')">编辑</a> ';
+                        {% endif %}
+                        {% if 'role:assign' in permissions %}
+                        btns += '<a class="layui-btn layui-btn-xs layui-btn-warm" onclick="userAssignRoles(' + d.id + ')">分配角色</a> ';
+                        {% endif %}
+                        {% if 'user:delete' in permissions %}
+                        btns += '<a class="layui-btn layui-btn-xs layui-btn-danger" onclick="userDelete(' + d.id + ')">删除</a>';
+                        {% endif %}
+                        return btns;
+                    }}
+                ]],
+                page: true,
+                limit: 10,
+                limits: [5, 10, 20, 50],
+                skin: 'line',
+            });
+        });
+    };
+
+    window.userCreate = function() {
+        layui.laytpl($('#tpl-user-form').html()).render({}, function(html) {
+            layer.open({
+                title: '新增用户', type: 1, area: ['500px', '380px'],
+                content: html,
+                btn: ['确定', '取消'],
+                yes: function(idx) {
+                    var data = form.val('user-form');
+                    $.ajax({
+                        url: '/api/users', type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify(data),
+                        success: function(res) {
+                            if (res.code === 0) {
+                                layer.msg('✅ ' + res.msg, {icon: 1});
+                                layer.close(idx);
+                                userLoadTable();
+                            } else {
+                                layer.msg('❌ ' + res.msg, {icon: 2});
+                            }
+                        }
+                    });
+                }
+            });
+            form.render(null, 'user-form');
+        });
+    };
+
+    window.userEdit = function(id) {
+        $.get('/api/users', function(res) {
+            var user = res.data.find(function(u) { return u.id === id; });
+            if (!user) { layer.msg('用户不存在', {icon: 2}); return; }
+            layui.laytpl($('#tpl-user-form').html()).render(user, function(html) {
+                layer.open({
+                    title: '编辑用户 - ' + user.username, type: 1, area: ['500px', '420px'],
+                    content: html,
+                    btn: ['确定', '取消'],
+                    yes: function(idx) {
+                        var data = form.val('user-form');
+                        if (!data.password) delete data.password;
+                        $.ajax({
+                            url: '/api/users/' + id, type: 'PUT',
+                            contentType: 'application/json',
+                            data: JSON.stringify(data),
+                            success: function(res) {
+                                if (res.code === 0) {
+                                    layer.msg('✅ ' + res.msg, {icon: 1});
+                                    layer.close(idx);
+                                    userLoadTable();
+                                } else {
+                                    layer.msg('❌ ' + res.msg, {icon: 2});
+                                }
+                            }
+                        });
+                    }
+                });
+                form.render(null, 'user-form');
+            });
+        });
+    };
+
+    window.userDelete = function(id) {
+        layer.confirm('确定要删除该用户吗？此操作不可恢复！', {
+            title: '删除确认', icon: 3,
+            btn: ['确定删除', '取消']
+        }, function(idx) {
+            $.ajax({
+                url: '/api/users/' + id, type: 'DELETE',
+                success: function(res) {
+                    if (res.code === 0) {
+                        layer.msg('✅ ' + res.msg, {icon: 1});
+                    } else {
+                        layer.msg('❌ ' + res.msg, {icon: 2});
+                    }
+                    layer.close(idx);
+                    userLoadTable();
+                }
+            });
+        });
+    };
+
+    window.userAssignRoles = function(id) {
+        // 获取该用户当前角色
+        $.get('/api/users', function(res) {
+            var user = res.data.find(function(u) { return u.id === id; });
+            if (!user) { layer.msg('用户不存在', {icon: 2}); return; }
+            var userRoleIds = user.roles.map(function(r) { return r.id; });
+
+            $.get('/api/roles/all', function(rRes) {
+                allRoles = rRes.data || [];
+                var checkboxes = allRoles.map(function(r) {
+                    return '<input type="checkbox" name="role" value="' + r.id +
+                           '" title="' + r.name + ' (' + r.code + ')"' +
+                           (userRoleIds.indexOf(r.id) > -1 ? ' checked' : '') +
+                           ' lay-skin="primary">';
+                }).join('<br>');
+
+                layui.laytpl($('#tpl-user-roles').html()).render({}, function(html) {
+                    layer.open({
+                        title: '分配角色 - ' + user.username, type: 1,
+                        area: ['450px', '380px'],
+                        content: html,
+                        btn: ['保存', '取消'],
+                        yes: function(idx) {
+                            var checkedIds = [];
+                            $('#user-roles-check input:checked').each(function() {
+                                checkedIds.push(parseInt($(this).val()));
+                            });
+                            $.ajax({
+                                url: '/api/users/' + id + '/roles', type: 'PUT',
+                                contentType: 'application/json',
+                                data: JSON.stringify({role_ids: checkedIds}),
+                                success: function(res) {
+                                    if (res.code === 0) {
+                                        layer.msg('✅ ' + res.msg, {icon: 1});
+                                    } else {
+                                        layer.msg('❌ ' + res.msg, {icon: 2});
+                                    }
+                                    layer.close(idx);
+                                    userLoadTable();
+                                }
+                            });
+                        }
+                    });
+                    $('#user-roles-check').html(checkboxes);
+                    form.render('checkbox', 'user-roles-form');
+                });
+            });
+        });
+    };
+
+    // ==================== 角色管理 ====================
+    window.roleLoadTable = function() {
+        $.get('/api/roles', function(res) {
+            if (res.code !== 0) { layer.msg(res.msg, {icon: 2}); return; }
+            table.render({
+                elem: '#role-table',
+                data: res.data,
+                cols: [[
+                    {field: 'id', title: 'ID', width: 60},
+                    {field: 'name', title: '角色名称', width: 120},
+                    {field: 'code', title: '编码', width: 100},
+                    {field: 'description', title: '描述', width: 200},
+                    {field: 'permission_names', title: '拥有权限', templet: function(d) {
+                        if (!d.permission_names || d.permission_names.length === 0)
+                            return '<span style="color:#999">无权限</span>';
+                        return d.permission_names.map(function(n) {
+                            return '<span class="layui-badge layui-bg-cyan" style="margin-right:4px;">' + n + '</span>';
+                        }).join('');
+                    }},
+                    {field: 'created_at', title: '创建时间', width: 160},
+                    {title: '操作', width: 220, templet: function(d) {
+                        var btns = '';
+                        {% if 'role:assign' in permissions %}
+                        btns += '<a class="layui-btn layui-btn-xs layui-btn-normal" onclick="roleEdit(' + d.id + ')">编辑</a> ';
+                        btns += '<a class="layui-btn layui-btn-xs layui-btn-warm" onclick="roleAssignPerms(' + d.id + ', \'' + (d.name || '') + '\')">分配权限</a> ';
+                        btns += '<a class="layui-btn layui-btn-xs layui-btn-danger" onclick="roleDelete(' + d.id + ')">删除</a>';
+                        {% endif %}
+                        return btns;
+                    }}
+                ]],
+                page: true,
+                limit: 10,
+                skin: 'line',
+            });
+        });
+    };
+
+    window.roleCreate = function() {
+        layui.laytpl($('#tpl-role-form').html()).render({}, function(html) {
+            layer.open({
+                title: '新增角色', type: 1, area: ['500px', '360px'],
+                content: html,
+                btn: ['确定', '取消'],
+                yes: function(idx) {
+                    var data = form.val('role-form');
+                    $.ajax({
+                        url: '/api/roles', type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify(data),
+                        success: function(res) {
+                            if (res.code === 0) {
+                                layer.msg('✅ ' + res.msg, {icon: 1});
+                                layer.close(idx);
+                                roleLoadTable();
+                            } else {
+                                layer.msg('❌ ' + res.msg, {icon: 2});
+                            }
+                        }
+                    });
+                }
+            });
+            form.render(null, 'role-form');
+        });
+    };
+
+    window.roleEdit = function(id) {
+        $.get('/api/roles', function(res) {
+            var role = res.data.find(function(r) { return r.id === id; });
+            if (!role) { layer.msg('角色不存在', {icon: 2}); return; }
+            layui.laytpl($('#tpl-role-form').html()).render(role, function(html) {
+                layer.open({
+                    title: '编辑角色 - ' + role.name, type: 1, area: ['500px', '360px'],
+                    content: html,
+                    btn: ['确定', '取消'],
+                    yes: function(idx) {
+                        var data = form.val('role-form');
+                        $.ajax({
+                            url: '/api/roles/' + id, type: 'PUT',
+                            contentType: 'application/json',
+                            data: JSON.stringify(data),
+                            success: function(res) {
+                                if (res.code === 0) {
+                                    layer.msg('✅ ' + res.msg, {icon: 1});
+                                    layer.close(idx);
+                                    roleLoadTable();
+                                } else {
+                                    layer.msg('❌ ' + res.msg, {icon: 2});
+                                }
+                            }
+                        });
+                    }
+                });
+                form.render(null, 'role-form');
+            });
+        });
+    };
+
+    window.roleDelete = function(id) {
+        layer.confirm('确定要删除该角色吗？相关用户的角色关联将被清除！', {
+            title: '删除确认', icon: 3,
+            btn: ['确定删除', '取消']
+        }, function(idx) {
+            $.ajax({
+                url: '/api/roles/' + id, type: 'DELETE',
+                success: function(res) {
+                    if (res.code === 0) {
+                        layer.msg('✅ ' + res.msg, {icon: 1});
+                    } else {
+                        layer.msg('❌ ' + res.msg, {icon: 2});
+                    }
+                    layer.close(idx);
+                    roleLoadTable();
+                }
+            });
+        });
+    };
+
+    window.roleAssignPerms = function(roleId, roleName) {
+        // 获取角色已有权限
+        $.get('/api/roles', function(res) {
+            var role = res.data.find(function(r) { return r.id === roleId; });
+            currentPermIds = role ? (role.permission_ids || []) : [];
+
+            // 获取权限树
+            $.get('/api/permissions', function(pRes) {
+                var permTree = pRes.data || [];
+
+                // 递归给每个节点加 checked 状态
+                function markChecked(nodes) {
+                    nodes.forEach(function(n) {
+                        n.checked = currentPermIds.indexOf(n.id) > -1;
+                        n.spread = true;
+                        if (n.children && n.children.length > 0) {
+                            markChecked(n.children);
+                        }
+                    });
+                }
+                markChecked(permTree);
+
+                layui.laytpl($('#tpl-role-perms').html()).render({}, function(html) {
+                    layer.open({
+                        title: '分配权限 - ' + roleName, type: 1,
+                        area: ['500px', '480px'],
+                        content: html,
+                        btn: ['保存', '取消'],
+                        yes: function(idx) {
+                            // 收集所有勾选的节点ID
+                            var checkedIds = tree.getChecked('perm-tree');
+                            var leafPermIds = collectAllIds(permTree, checkedIds);
+
+                            $.ajax({
+                                url: '/api/roles/' + roleId + '/permissions', type: 'PUT',
+                                contentType: 'application/json',
+                                data: JSON.stringify({permission_ids: leafPermIds}),
+                                success: function(res) {
+                                    if (res.code === 0) {
+                                        layer.msg('✅ ' + res.msg, {icon: 1});
+                                    } else {
+                                        layer.msg('❌ ' + res.msg, {icon: 2});
+                                    }
+                                    layer.close(idx);
+                                    roleLoadTable();
+                                }
+                            });
+                        }
+                    });
+
+                    tree.render({
+                        elem: '#perm-tree',
+                        data: permTree,
+                        showCheckbox: true,
+                        id: 'perm-tree',
+                        accordion: false,
+                    });
+                });
+            });
+        });
+    };
+
+    // 收集权限树中选中的节点ID（包含父子关系中的子节点）
+    function collectAllIds(treeData, checkedIds) {
+        var result = [];
+        function walk(nodes) {
+            nodes.forEach(function(n) {
+                if (checkedIds.indexOf(n.id) > -1) {
+                    result.push(n.id);
+                }
+                if (n.children && n.children.length > 0) {
+                    walk(n.children);
+                }
+            });
+        }
+        walk(treeData);
+        // 如果没有通过 tree.getChecked 获取到，用原始数据遍历
+        if (result.length === 0 && checkedIds.length > 0) {
+            function walk2(nodes) {
+                nodes.forEach(function(n) {
+                    if (n.checked) result.push(n.id);
+                    if (n.children && n.children.length > 0) walk2(n.children);
+                });
+            }
+            walk2(treeData);
+        }
+        return result;
+    }
+
+    // ==================== 文件资源管理 ====================
+    window.fileLoadTable = function() {
+        $.get('/api/files', function(res) {
+            if (res.code !== 0) { layer.msg(res.msg, {icon: 2}); return; }
+            table.render({
+                elem: '#file-table',
+                data: res.data,
+                cols: [[
+                    {field: 'id', title: 'ID', width: 50},
+                    {field: 'name', title: '文件名', width: 180},
+                    {field: 'file_type', title: '类型', width: 70, templet: function(d) {
+                        var iconMap = {pdf: '📄', docx: '📝', xlsx: '📊', pptx: '📽️', txt: '📃'};
+                        return (iconMap[d.file_type] || '📁') + ' ' + (d.file_type || '-');
+                    }},
+                    {field: 'size_display', title: '大小', width: 90},
+                    {field: 'owner_name', title: '上传者', width: 100},
+                    {field: 'role_can_read', title: '可读角色', width: 140},
+                    {field: 'role_can_write', title: '可写角色', width: 140},
+                    {field: 'role_can_delete', title: '可删角色', width: 140},
+                    {field: 'created_at', title: '创建时间', width: 150},
+                    {title: '操作', width: 160, templet: function(d) {
+                        var btns = '';
+                        if (d.can_write) {
+                            btns += '<a class="layui-btn layui-btn-xs layui-btn-normal" onclick="fileEdit(' + d.id + ')">编辑</a> ';
+                        }
+                        if (d.can_delete) {
+                            btns += '<a class="layui-btn layui-btn-xs layui-btn-danger" onclick="fileDelete(' + d.id + ')">删除</a>';
+                        }
+                        if (!d.can_write && !d.can_delete) {
+                            btns += '<span style="color:#999;">无操作权限</span>';
+                        }
+                        return btns;
+                    }}
+                ]],
+                page: true,
+                limit: 10,
+                skin: 'line',
+            });
+        });
+    };
+
+    window.fileCreate = function() {
+        $.get('/api/roles/all', function(rRes) {
+            allRoles = rRes.data || [];
+            // 构建角色checkbox
+            var roleChecks = allRoles.map(function(r) {
+                return '<input type="checkbox" name="r' + r.id + '" value="' + r.code +
+                       '" title="' + r.name + '" lay-skin="primary">';
+            }).join('&nbsp;&nbsp;');
+
+            layui.laytpl($('#tpl-file-form').html()).render({}, function(html) {
+                layer.open({
+                    title: '新增文件', type: 1,
+                    area: ['600px', '600px'],
+                    content: html,
+                    btn: ['确定', '取消'],
+                    yes: function(idx) {
+                        var data = form.val('file-form');
+                        // 收集权限checkbox
+                        data.role_can_read = getCheckedRoles('role-read-check');
+                        data.role_can_write = getCheckedRoles('role-write-check');
+                        data.role_can_delete = getCheckedRoles('role-delete-check');
+                        // 大小转字节
+                        if (data.size) data.size = parseInt(data.size) * 1024;
+                        $.ajax({
+                            url: '/api/files', type: 'POST',
+                            contentType: 'application/json',
+                            data: JSON.stringify(data),
+                            success: function(res) {
+                                if (res.code === 0) {
+                                    layer.msg('✅ ' + res.msg, {icon: 1});
+                                    layer.close(idx);
+                                    fileLoadTable();
+                                } else {
+                                    layer.msg('❌ ' + res.msg, {icon: 2});
+                                }
+                            }
+                        });
+                    }
+                });
+                // 渲染角色checkbox组
+                $('#role-read-check').html(roleChecks);
+                $('#role-write-check').html(roleChecks);
+                $('#role-delete-check').html(roleChecks);
+                form.render('checkbox', 'file-form');
+                form.render('select', 'file-form');
+            });
+        });
+    };
+
+    function getCheckedRoles(containerId) {
+        var codes = [];
+        $('#' + containerId + ' input:checked').each(function() {
+            codes.push($(this).val());
+        });
+        return codes.join(',');
+    }
+
+    window.fileEdit = function(id) {
+        $.get('/api/files', function(res) {
+            var file = res.data.find(function(f) { return f.id === id; });
+            if (!file) { layer.msg('文件不存在', {icon: 2}); return; }
+            // 准备渲染数据
+            file.size = file.size ? Math.round(file.size / 1024) : 0;
+
+            $.get('/api/roles/all', function(rRes) {
+                allRoles = rRes.data || [];
+
+                layui.laytpl($('#tpl-file-form').html()).render(file, function(html) {
+                    layer.open({
+                        title: '编辑文件 - ' + file.name, type: 1,
+                        area: ['600px', '600px'],
+                        content: html,
+                        btn: ['确定', '取消'],
+                        yes: function(idx) {
+                            var data = form.val('file-form');
+                            data.role_can_read = getCheckedRoles('role-read-check');
+                            data.role_can_write = getCheckedRoles('role-write-check');
+                            data.role_can_delete = getCheckedRoles('role-delete-check');
+                            if (data.size) data.size = parseInt(data.size) * 1024;
+                            $.ajax({
+                                url: '/api/files/' + id, type: 'PUT',
+                                contentType: 'application/json',
+                                data: JSON.stringify(data),
+                                success: function(res) {
+                                    if (res.code === 0) {
+                                        layer.msg('✅ ' + res.msg, {icon: 1});
+                                        layer.close(idx);
+                                        fileLoadTable();
+                                    } else {
+                                        layer.msg('❌ ' + res.msg, {icon: 2});
+                                    }
+                                }
+                            });
+                        }
+                    });
+
+                    // 构建带选中状态的checkbox
+                    var readRoles = (file.role_can_read || '').split(',').map(function(s) { return s.trim(); });
+                    var writeRoles = (file.role_can_write || '').split(',').map(function(s) { return s.trim(); });
+                    var deleteRoles = (file.role_can_delete || '').split(',').map(function(s) { return s.trim(); });
+
+                    function buildRoleChecks(selectedCodes) {
+                        return allRoles.map(function(r) {
+                            return '<input type="checkbox" name="r' + r.id + '" value="' + r.code +
+                                   '" title="' + r.name + '" lay-skin="primary"' +
+                                   (selectedCodes.indexOf(r.code) > -1 ? ' checked' : '') + '>';
+                        }).join('&nbsp;&nbsp;');
+                    }
+
+                    $('#role-read-check').html(buildRoleChecks(readRoles));
+                    $('#role-write-check').html(buildRoleChecks(writeRoles));
+                    $('#role-delete-check').html(buildRoleChecks(deleteRoles));
+                    form.render('checkbox', 'file-form');
+                    form.render('select', 'file-form');
+                });
+            });
+        });
+    };
+
+    window.fileDelete = function(id) {
+        layer.confirm('确定要删除该文件吗？此操作不可恢复！', {
+            title: '删除确认', icon: 3,
+            btn: ['确定删除', '取消']
+        }, function(idx) {
+            $.ajax({
+                url: '/api/files/' + id, type: 'DELETE',
+                success: function(res) {
+                    if (res.code === 0) {
+                        layer.msg('✅ ' + res.msg, {icon: 1});
+                    } else {
+                        layer.msg('❌ ' + res.msg, {icon: 2});
+                    }
+                    layer.close(idx);
+                    fileLoadTable();
+                }
+            });
+        });
+    };
+
+    // ==================== 权限列表 ====================
+    window.permLoadTable = function() {
+        $.get('/api/permissions', function(res) {
+            if (res.code !== 0) { layer.msg(res.msg, {icon: 2}); return; }
+            // 扁平化树形数据用于表格
+            var flatList = [];
+            function flatten(nodes, level) {
+                nodes.forEach(function(n) {
+                    flatList.push({
+                        id: n.id,
+                        name: (level > 0 ? '├─ '.repeat(level) : '') + n.name,
+                        code: n.code,
+                        type: n.type === 1 ? '菜单' : '按钮',
+                        type_class: n.type === 1 ? 'layui-badge layui-bg-blue' : 'layui-badge layui-bg-orange',
+                        sort: n.sort,
+                        path: n.path || '-',
+                    });
+                    if (n.children && n.children.length > 0) {
+                        flatten(n.children, level + 1);
+                    }
+                });
+            }
+            flatten(res.data, 0);
+
+            table.render({
+                elem: '#perm-table',
+                data: flatList,
+                cols: [[
+                    {field: 'id', title: 'ID', width: 50},
+                    {field: 'name', title: '权限名称', width: 250},
+                    {field: 'code', title: '权限编码', width: 160},
+                    {field: 'type', title: '类型', width: 80, templet: function(d) {
+                        return '<span class="' + d.type_class + '">' + d.type + '</span>';
+                    }},
+                    {field: 'sort', title: '排序', width: 60},
+                    {field: 'path', title: '路由路径'},
+                ]],
+                page: false,
+                skin: 'line',
+            });
+        });
+    };
+
+    // ==================== 初始化 ====================
+    loadDashboard();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>RBAC 权限管理系统 - 登录</title>
+    <link href="//unpkg.com/layui@2.13.7/dist/css/layui.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        /* 背景粒子动画 */
+        .bg-particles {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 0;
+            overflow: hidden;
+        }
+        .particle {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 50%;
+            animation: floatUp 8s infinite ease-in;
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(100vh) scale(0); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-10vh) scale(1.5); opacity: 0; }
+        }
+
+        /* 登录卡片 */
+        .login-wrapper {
+            position: relative; z-index: 1;
+            width: 420px;
+        }
+
+        .login-card {
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 50px 40px 40px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 顶部色条 */
+        .login-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+        }
+
+        /* Logo区域 */
+        .login-logo {
+            text-align: center; margin-bottom: 30px;
+        }
+        .login-logo .icon-circle {
+            display: inline-flex;
+            width: 72px; height: 72px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            justify-content: center; align-items: center;
+            font-size: 36px;
+            box-shadow: 0 8px 24px rgba(102, 126, 234, 0.4);
+            margin-bottom: 16px;
+        }
+        .login-logo h2 {
+            font-size: 22px; color: #333;
+            font-weight: 600; letter-spacing: 1px;
+        }
+        .login-logo p {
+            font-size: 13px; color: #999; margin-top: 6px;
+        }
+
+        /* 表单样式 */
+        .layui-form-item { margin-bottom: 20px; }
+        .layui-input-wrap { border-radius: 8px; }
+        .layui-input {
+            height: 46px; line-height: 46px;
+            border-radius: 8px; font-size: 14px;
+        }
+
+        .layui-btn {
+            height: 46px; line-height: 46px;
+            border-radius: 8px; font-size: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            letter-spacing: 4px;
+            transition: all 0.3s;
+        }
+        .layui-btn:hover {
+            box-shadow: 0 8px 24px rgba(102, 126, 234, 0.5);
+            transform: translateY(-2px);
+        }
+
+        /* 错误提示 */
+        .error-box {
+            padding: 12px 16px;
+            background: linear-gradient(135deg, #fff5f5, #ffe0e0);
+            border: 1px solid #ffc9c9;
+            border-radius: 8px;
+            color: #c62828;
+            text-align: center;
+            font-size: 13px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        /* 演示账号提示 */
+        .demo-hint {
+            margin-top: 24px;
+            padding: 16px;
+            background: #f8f9ff;
+            border-radius: 8px;
+            border: 1px dashed #c5cae9;
+            font-size: 12px;
+            color: #666;
+            line-height: 1.8;
+        }
+        .demo-hint .hint-title {
+            font-weight: 600; color: #5c6bc0;
+            margin-bottom: 8px; font-size: 13px;
+        }
+        .demo-hint code {
+            background: #e8eaf6;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            color: #5c6bc0;
+        }
+    </style>
+</head>
+<body>
+
+<!-- 背景粒子 -->
+<div class="bg-particles" id="particles"></div>
+
+<!-- 登录卡片 -->
+<div class="login-wrapper">
+    <div class="login-card">
+        <div class="login-logo">
+            <div class="icon-circle">🔐</div>
+            <h2>RBAC 权限管理系统</h2>
+            <p>基于角色的访问控制 · 软件安全课程设计</p>
+        </div>
+
+        <!-- 错误提示 -->
+        {% if error %}
+        <div class="error-box">
+            <span>⚠️</span> {{ error }}
+        </div>
+        {% endif %}
+
+        <form class="layui-form" action="/login" method="POST">
+            <div class="layui-form-item">
+                <div class="layui-input-wrap">
+                    <div class="layui-input-prefix">
+                        <i class="layui-icon layui-icon-username"></i>
+                    </div>
+                    <input type="text" name="username" lay-verify="required"
+                           placeholder="请输入用户名" autocomplete="off"
+                           class="layui-input" lay-affix="clear"
+                           value="{{ username or '' }}">
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <div class="layui-input-wrap">
+                    <div class="layui-input-prefix">
+                        <i class="layui-icon layui-icon-password"></i>
+                    </div>
+                    <input type="password" name="password" lay-verify="required"
+                           placeholder="请输入密码" autocomplete="off"
+                           class="layui-input" lay-affix="eye">
+                </div>
+            </div>
+            <div class="layui-form-item" style="margin-top: 30px;">
+                <button class="layui-btn layui-btn-fluid" lay-submit lay-filter="login">
+                    登 录 系 统
+                </button>
+            </div>
+        </form>
+
+        <!-- 演示账号提示 -->
+        <div class="demo-hint">
+            <div class="hint-title">📋 演示账号（密码均为 <code>admin123</code>）</div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px;">
+                <span>👑 <code>admin</code> — 系统管理员</span>
+                <span>👔 <code>manager</code> — 部门经理</span>
+                <span>✏️ <code>editor</code> — 内容编辑</span>
+                <span>👀 <code>viewer</code> — 普通用户</span>
+                <span>👥 <code>hr</code> — 人事专员</span>
+                <span>💰 <code>finance</code> — 财务人员</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// 背景粒子动画
+(function() {
+    var container = document.getElementById('particles');
+    for (var i = 0; i < 20; i++) {
+        var particle = document.createElement('div');
+        particle.className = 'particle';
+        var size = Math.random() * 8 + 4;
+        particle.style.width = size + 'px';
+        particle.style.height = size + 'px';
+        particle.style.left = Math.random() * 100 + '%';
+        particle.style.animationDelay = Math.random() * 8 + 's';
+        particle.style.animationDuration = (Math.random() * 6 + 6) + 's';
+        container.appendChild(particle);
+    }
+})();
+</script>
+<script src="//unpkg.com/layui@2.13.7/dist/layui.js"></script>
+</body>
+</html>
